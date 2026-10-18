@@ -1,7 +1,7 @@
 The following card list is copied from:
 https://yugipedia.com/wiki/Category:Yu-Gi-Oh!_Master_Duel_cards_with_alternate_artworks
 
-The following 72 pages are in this category, out of 72 total.
+The following 82 pages are in this category, out of 82 total.
 A
 
     Accesscode Talker (Master Duel)
@@ -9,7 +9,9 @@ A
     Aluber the Jester of Despia (Master Duel)
     Ame no Murakumo no Mitsurugi (Master Duel)
     Apollousa, Bow of the Goddess (Master Duel)
+    Artemis, the Magistus Moon Maiden (Master Duel)
     Ash Blossom & Joyous Spring (Master Duel)
+    Aussa the Earth Charmer (Master Duel)
 
 B
 
@@ -45,12 +47,17 @@ E
     Eldlich the Golden Lord (Master Duel)
     Elemental HERO Neos (Master Duel)
     Elemental HERO Stratos (Master Duel)
+    Eria the Water Charmer (Master Duel)
     Evil★Twin Ki-sikil (Master Duel)
     Evil★Twin Lil-la (Master Duel)
 
 F
 
     Fallen of Albaz (Master Duel)
+    Familiar-Possessed - Aussa (Master Duel)
+    Familiar-Possessed - Eria (Master Duel)
+    Familiar-Possessed - Hiita (Master Duel)
+    Familiar-Possessed - Wynn (Master Duel)
     Fusion Deployment (Master Duel)
 
 G
@@ -60,6 +67,7 @@ G
 
 H
 
+    Hiita the Fire Charmer (Master Duel)
     House Dragonmaid (Master Duel)
     Hu-Li the Jewel Mikanko (Master Duel)
 
@@ -99,6 +107,7 @@ O
 
 P
 
+    Phantom Knights' Fog Blade (Master Duel)
     Polymerization (Master Duel)
     Pot of Extravagance (Master Duel)
 
@@ -132,6 +141,7 @@ V
 W
 
     The Winged Dragon of Ra (Master Duel)
+    Wynn the Wind Charmer (Master Duel)
 
 Y
 
