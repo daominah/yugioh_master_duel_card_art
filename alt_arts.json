@@ -199,6 +199,13 @@
 		]
 	},
 	{
+		"OriginalCardID": "8197",
+		"CardName": "One for One",
+		"AltArtIDs": [
+			"20387"
+		]
+	},
+	{
 		"OriginalCardID": "8933",
 		"CardName": "Effect Veiler",
 		"AltArtIDs": [
@@ -273,6 +280,13 @@
 		"CardName": "Phantom Knights' Fog Blade",
 		"AltArtIDs": [
 			"23138"
+		]
+	},
+	{
+		"OriginalCardID": "12337",
+		"CardName": "Pre-Preparation of Rites",
+		"AltArtIDs": [
+			"23135"
 		]
 	},
 	{
@@ -466,6 +480,13 @@
 		]
 	},
 	{
+		"OriginalCardID": "15524",
+		"CardName": "Divine Arsenal AA-ZEUS - Sky Thunder",
+		"AltArtIDs": [
+			"22752"
+		]
+	},
+	{
 		"OriginalCardID": "15619",
 		"CardName": "Artemis, the Magistus Moon Maiden",
 		"AltArtIDs": [
@@ -498,6 +519,20 @@
 		"CardName": "Incredible Ecclesia, the Virtuous",
 		"AltArtIDs": [
 			"20568"
+		]
+	},
+	{
+		"OriginalCardID": "17360",
+		"CardName": "Lovely Labrynth of the Silver Castle",
+		"AltArtIDs": [
+			"22760"
+		]
+	},
+	{
+		"OriginalCardID": "17469",
+		"CardName": "Ultimate Slayer",
+		"AltArtIDs": [
+			"22766"
 		]
 	},
 	{
@@ -546,7 +581,15 @@
 		"OriginalCardID": "19148",
 		"CardName": "Diabellstar the Black Witch",
 		"AltArtIDs": [
-			"21231"
+			"21231",
+			"22749"
+		]
+	},
+	{
+		"OriginalCardID": "19184",
+		"CardName": "Super Starslayer TY-PHON - Sky Crisis",
+		"AltArtIDs": [
+			"22764"
 		]
 	},
 	{
@@ -554,6 +597,13 @@
 		"CardName": "S:P Little Knight",
 		"AltArtIDs": [
 			"22747"
+		]
+	},
+	{
+		"OriginalCardID": "19853",
+		"CardName": "Diabellze the Original Sinkeeper",
+		"AltArtIDs": [
+			"22761"
 		]
 	},
 	{

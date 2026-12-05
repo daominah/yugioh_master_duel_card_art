@@ -188,6 +188,10 @@ dirSourceBase = `D:\tmp_process_MD_file_by_path`
 dirTargetBase = `D:\tmp_process_MD_file`
 ```
 
+IDs with no known card name land in `MD_token_monster`, including every new alt art.
+To review them, and to skip the IDs already confirmed not alt arts,
+see [alt_art_review.md](alt_art_review.md).
+
 The other script `cmd\mix_dir_card_id\mix_dir_card_id.go`
 is copy card art with name as Konami card ID to `D:\tmp_process_MD_file\card_id`,  
 then they will be uploaded to [mdygo.daominah.uk](https://mdygo.daominah.uk/) (by WinSCP),  
