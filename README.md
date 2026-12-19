@@ -33,7 +33,6 @@ ls -lh --time-style=+%Y-%m-%d
 # Output:
 # 70102374 minahdao, English card art
 # 2509bcbc bixuzofa, Japanese card art
-# dca6ade4 em_chef_tft, duplicated English card art
 ```
 
 ### Check which account has new assets
@@ -105,8 +104,9 @@ Key points, all set as defaults at the top of the script:
   We skip `--decompress-to-disk`: per-bucket loading already bounds memory,
   so keeping decompression in RAM is faster.
 - No `-r` flag, so files that already exist are skipped.
-  This makes the run resumable, and pointing `OutputDir` at an existing
-  extraction fills only the assets a previous crashed run missed.
+  This makes the run resumable,
+  and pointing `OutputDir` at an existing extraction
+  fills only the assets a previous crashed run missed.
 - Each run ends by deleting the byte-identical copies it just wrote.
   AssetStudio appends `_#{pathID}` when two assets share a container name,
   and that number changes between runs,
@@ -114,13 +114,14 @@ Key points, all set as defaults at the top of the script:
   under a new suffix: about 250 files per repeat of the `data.unity3d` pass.
   Only files the run itself wrote are deleted, never what was already there.
 - `OutputDir` defaults to `D:\tmp_process_MD_file_by_path` (the parent of `assets`),
-  not `...\assets`. The CLI container paths already begin with `assets/`,
+  not `...\assets`.
+  The CLI container paths already begin with `assets/`,
   so the script writes a single `assets\resources\card\...` tree.
   Pointing it at `...\assets` would nest a redundant `assets\assets\...` level.
 
 The game keeps assets in three stores, and the script covers all three:
 
-- `LocalData\<account>\0000\`: the main store (about 13 GB),
+- `LocalData\{account}\0000\`: the main store (about 13 GB),
   downloaded and updated over time, processed one hex bucket per run.
 - `masterduel_Data\StreamingAssets\AssetBundle\`: a small bootstrap set
   (about 100 MB) shipped with the game for the tutorial/first run.
@@ -149,25 +150,13 @@ Each frame ships at 704 by 1024 and at 480 by 700.
 The 480 by 700 copy has a dark placeholder painted into the art window,
 so the 704 by 1024 one is the usable template.
 
-| File             | Card type                             |
-|------------------|---------------------------------------|
-| `card_frame00`   | normal monster                        |
-| `card_frame01`   | effect monster                        |
-| `card_frame02`   | ritual monster                        |
-| `card_frame03`   | fusion monster                        |
-| `card_frame07`   | spell                                 |
-| `card_frame08`   | trap                                  |
-| `card_frame09`   | token                                 |
-| `card_frame10`   | synchro monster                       |
-| `card_frame12`   | xyz monster                           |
-| `card_frame13`   | pendulum normal                       |
-| `card_frame14`   | pendulum effect                       |
-| `card_frame15`   | pendulum xyz                          |
-| `card_frame16`   | pendulum synchro                      |
-| `card_frame17`   | pendulum fusion                       |
-| `card_frame18`   | link monster                          |
-| `card_frame19`   | pendulum ritual                       |
-| `card_frame_ext` | no counterpart in the Card Editor set |
+Card type of each `card_frame{index}`:
+
+- **Monster:** 00 normal, 01 effect, 02 ritual.
+- **Extra deck monster:** 03 fusion, 10 synchro, 12 xyz, 18 link.
+- **Pendulum:** 13 normal, 14 effect, 15 xyz, 16 synchro, 17 fusion, 19 ritual.
+- **Other:** 07 spell, 08 trap, 09 token.
+- **`card_frame_ext`:** no counterpart in the Card Editor set.
 
 The mapping comes from matching each frame against
 `yugioh_card_editor_database\web\card_frame\`:
@@ -193,8 +182,8 @@ To review them, and to skip the IDs already confirmed not alt arts,
 see [alt_art_review.md](alt_art_review.md).
 
 The other script `cmd\mix_dir_card_id\mix_dir_card_id.go`
-is copy card art with name as Konami card ID to `D:\tmp_process_MD_file\card_id`,  
-then they will be uploaded to [mdygo.daominah.uk](https://mdygo.daominah.uk/) (by WinSCP),  
+copies card art named by Konami card ID to `D:\tmp_process_MD_file\card_id`,
+then they are uploaded to [mdygo.daominah.uk](https://mdygo.daominah.uk/) (by WinSCP)
 to serve the Card Editor on [daominah.github.io](https://daominah.github.io/).
 
 ## Compare and copy new arts to the final directory
@@ -228,7 +217,8 @@ meld MD_different_censored/ /d/tmp_process_MD_file/MD_different_censored/
 
 ## Remove the SAMPLE watermark from Instagram art
 
-Card art on the Instagram page [yugioh_cardgame_official_jpn](https://www.instagram.com/yugioh_cardgame_official_jpn)
+Card art on the Instagram page
+[yugioh_cardgame_official_jpn](https://www.instagram.com/yugioh_cardgame_official_jpn)
 has a semi-transparent "SAMPLE" overlay.
 
 `cmd/remove_yugiohjpn_watermark` removes it:
@@ -241,8 +231,10 @@ Details are in [cmd/remove_yugiohjpn_watermark/README.md](cmd/remove_yugiohjpn_w
 
 ## YouTube transcripts
 
-`youtube_analysis/` holds notes on Yu-Gi-Oh! YouTube videos, one directory per creator or series.
-`youtube_analysis/youtube_transcript.py` saves the raw transcript of a video, the starting point for a note:
+`youtube_analysis/` holds notes on Yu-Gi-Oh! YouTube videos,
+one directory per creator or series.
+`youtube_analysis/youtube_transcript.py` saves the raw transcript of a video,
+the starting point for a note:
 
 ```bash
 pip install -r youtube_analysis/requirements.txt
@@ -250,13 +242,14 @@ pip install -r youtube_analysis/requirements.txt
 python youtube_analysis/youtube_transcript.py
 ```
 
-Details are in [youtube_analysis/youtube_transcript_guide.md](youtube_analysis/youtube_transcript_guide.md).
+Details are in
+[youtube_analysis/youtube_transcript_guide.md](youtube_analysis/youtube_transcript_guide.md).
 
 ## Card text and effects
 
 Card names and effect text are not in the images.
 They are stored as `TextAsset` (`.bytes`) files under
-`assets/resourcesassetbundle/card/data/<hash>/<locale>/`,
+`assets/resourcesassetbundle/card/data/{hash}/{locale}/`,
 with one folder per locale (`en-us`, `ja-jp`, and a `md` metadata locale).
 
 The `extract_md_assets_chunks.ps1` run already covers them through the `textAsset` type,
@@ -284,10 +277,10 @@ then use `CARD_Indx` offsets to slice out the string for each card id.
 ## Card image resolutions
 
 The card illustration you collect has a single resolution per card:
-`card/images/illust/{common,ocg,tcg}/<id>.png`, about 512 by 512 pixels.
+`card/images/illust/{common,ocg,tcg}/{id}.png`, about 512 by 512 pixels.
 There is no high or low variant inside the illust tree.
 
-The game does keep lower-resolution copies of card faces named `<id>Low.png`,
+The game does keep lower-resolution copies of card faces named `{id}Low.png`,
 but those live outside the illust tree,
 embedded in the gameplay bundles that render a card small
 (`cardfile`, `duel/effects`, `duel/timeline`, deck boxes).
@@ -308,20 +301,21 @@ they are Spine 2D skeletal animations,
 so they do not appear in the FBX export.
 They are captured by the `textAsset` and `tex2d` types of the image extraction.
 
-Location: `resourcesassetbundle/duel/timeline/duel/monstercutin/<region>/p<id>/`,
-where `<region>` is `ocg` or `tcg`.
+Location: `resourcesassetbundle/duel/timeline/duel/monstercutin/{region}/p{id}/`,
+where `{region}` is `ocg` or `tcg`.
 Each card ships two quality tiers, `highend_hd` and `sd`;
 this guide only covers `highend_hd`, the best quality.
 See `scripts/gather_monster_cutin_by_id.sh` for the on-disk layout
 of the skeleton, atlas, and texture page files within a tier.
 
 `monster_cutin.md` at the repo root lists every card id that ships a cut-in,
-with its name and `ocg`/`tcg` availability, generated from `konami_db.json`
-and `alt_arts.json`. Check it before gathering a card's assets,
+with its name and `ocg`/`tcg` availability,
+generated from `konami_db.json` and `alt_arts.json`.
+Check it before gathering a card's assets,
 since most cards have no cut-in at all.
 
-The skeleton stores a native canvas size, for example Centur-Ion Legatia (19375)
-is 4155 by 4178 at 60 fps.
+The skeleton stores a native canvas size,
+for example Centur-Ion Legatia (19375) is 4155 by 4178 at 60 fps.
 The texture ships downscaled (card 19375 `highend_hd` tier at scale 0.56),
 so the sharpest real detail is around 2327 by 2340,
 and rendering at full native upscales the textures.
@@ -333,30 +327,33 @@ the trial always installs the latest Spine version, incompatible with this data'
    `scripts/gather_monster_cutin_by_id.sh --card <card_id>`
    (or `--all` for every card in `monster_cutin.md`;
    see the script header for the `--region`, `--tier`, and `--force` options).
-   By default it gathers `highend_hd`, falling back to `sd` when a card has no
-   `highend_hd` cut-in, and skips a card whose output folder already exists
+   By default it gathers `highend_hd`,
+   falling back to `sd` when a card has no `highend_hd` cut-in,
+   and skips a card whose output folder already exists
    (so an interrupted `--all` run resumes cheaply; pass `--force` to re-gather).
 2. Open the result in Skeleton Viewer (free, playback only, no Spine license needed).
-   It needs Java 9 or newer; if missing, install a runtime first,
-   for example Eclipse Temurin: click the Download button at
-   `https://adoptium.net/` (it serves the matching installer
-   for your OS and architecture, any version 9 and up works).
-   Download a version matching the data's Spine version (4.2.20), for example
-   `https://esotericsoftware.com/files/sv/skeletonViewer-4.2.40.jar`.
-   If that version is gone, pick another from the list at
-   `https://esotericsoftware.com/spine-skeleton-viewer#Download`.
-   Run it with `java -jar scripts/skeletonViewer-4.2.40.jar`,
-   then Open the `.json` file from the gathered folder
-   (named after the folder itself, e.g. `centur_ion_legatia_p19375.json`).
-   Alternatively, this repo bundles a custom-built jar at
-   `scripts/spine-skeletonviewer.jar`, source and releases at
-   [yugioh_spine_skeleton_viewer](https://github.com/daominah/yugioh_spine_skeleton_viewer),
-   a fork adding cut-in-specific features: a Pause button and frame counter,
-   keyframe-jump buttons, and an Export PNG button that writes the current
-   frame as an auto-framed, transparent-background square PNG. Run it with
-   `java -jar scripts/spine-skeletonviewer.jar` instead.
+  - It needs Java 9 or newer; if missing, install a runtime first,
+    for example Eclipse Temurin: click the Download button at `https://adoptium.net/`
+    (it serves the matching installer for your operating system and architecture,
+    a new install today is likely version 2x, which works fine).
+  - **Download a version matching the data's Spine version** (4.2.20), for example
+    `https://esotericsoftware.com/files/sv/skeletonViewer-4.2.40.jar`.
+    If that version is gone, pick another from the list at
+    `https://esotericsoftware.com/spine-skeleton-viewer#Download`.
+  - **Run it** with `java -jar scripts/skeletonViewer-4.2.40.jar`,
+    then Open the `.json` file from the gathered folder
+    (named after the folder itself, for example `centur_ion_legatia_p19375.json`).
+  - Alternatively, this repo bundles a custom-built jar at `scripts/spine-skeletonviewer.jar`,
+    source and releases at
+    [yugioh_spine_skeleton_viewer](https://github.com/daominah/yugioh_spine_skeleton_viewer).
+    It adds cut-in-specific features:
+    a Pause button and frame counter, keyframe-jump buttons,
+    and an Export PNG button that writes the current frame
+    as an auto-framed, transparent-background square PNG.
+    Run it with `java -jar scripts/spine-skeletonviewer.jar` instead.
 3. Click the animation's name in the left Animation panel to play it,
-   it loops automatically. To pause on a frame, set the speed control to `0.0x`
+   it loops automatically.
+   To pause on a frame, set the speed control to `0.0x`
    (or, in the fork's jar, click a keyframe button).
 4. Capture a frame with PrintScreen (or, in the fork's jar, click Export PNG).
 
@@ -368,8 +365,8 @@ Example, a captured frame for Centur-Ion Legatia (19375):
 
 Mate companions are the characters that appear in your duel room,
 stored as 3D models under `assets/resourcesassetbundle/mate/`.
-Folders are named `m<id>/` for monster-based mates (keyed by Konami card ID)
-or `v<id>/` for non-card mates (v00001 through v00014).
+Folders are named `m{id}/` for monster-based mates (keyed by Konami card ID)
+or `v{id}/` for non-card mates (v00001 through v00014).
 
 #### Screenshot from the pre-rendered icon (simplest)
 
@@ -456,6 +453,7 @@ so a new pack is named by re-running the matcher.
   `LocalData\70102374` (English) and `LocalData\2509bcbc`
   (Japanese, present but not yet parsed on this machine),
   then compare their OCG id sets.
+
   Alternatively, run the Japanese account with `-KeepDifferentVariants`
   (see the Deprecated section) against the existing tree:
   any card whose Japanese art differs lands as a `_dYYYYMMDD` sibling,
@@ -503,7 +501,7 @@ then reconciles into the output tree by file content:
 
 - output missing: moved in as is.
 - identical bytes: skipped.
-- same path, different bytes: kept as `<name>_dYYYYMMDD<ext>`
+- same path, different bytes: kept as `{name}_dYYYYMMDD{ext}`
   (for example `19375_d20260611.png`), so the new art sits next to the first.
   A same-day rerun that finds yet another distinct version adds a `_1`, `_2` suffix.
 
@@ -526,30 +524,9 @@ Download the GUI from one of the following URLs:
 
 Default .NET version on Windows is v4.x
 
-#### Moving dca6ade4 aside before extraction
-
-The GUI loads all accounts under `LocalData` at once,
-so the duplicate English account (`dca6ade4`) must be moved aside
-to avoid re-extracting it:
-
-```bash
-cd "/d/game/SteamLibrary/steamapps/common/Yu-Gi-Oh!  Master Duel/LocalData"
-
-mv dca6ade4 /d/game/SteamLibrary/steamapps/common/localdata_dca6ade4
-mv "/d/game/SteamLibrary/steamapps/common/Yu-Gi-Oh!  Master Duel/LocalSave/dca6ade4" /d/game/SteamLibrary/steamapps/common/localsave_dca6ade4
-
-ls /d/game/SteamLibrary/steamapps/common | grep local
-# Output:
-# localdata_dca6ade4/
-# localsave_dca6ade4/
-```
-
-After the export, move them back:
-
-```bash
-mv /d/game/SteamLibrary/steamapps/common/localdata_dca6ade4 "/d/game/SteamLibrary/steamapps/common/Yu-Gi-Oh!  Master Duel/LocalData/dca6ade4"
-mv /d/game/SteamLibrary/steamapps/common/localsave_dca6ade4 "/d/game/SteamLibrary/steamapps/common/Yu-Gi-Oh!  Master Duel/LocalSave/dca6ade4"
-```
+The GUI loads every account under `LocalData` at once,
+so keep only the two accounts (Japanese and English) there
+to avoid extracting duplicated card art.
 
 #### Load folder
 
