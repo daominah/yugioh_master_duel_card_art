@@ -229,6 +229,24 @@ has a semi-transparent "SAMPLE" overlay.
 
 Details are in [cmd/remove_yugiohjpn_watermark/README.md](cmd/remove_yugiohjpn_watermark/README.md).
 
+## Make a video of OCG and TCG differences
+
+`cmd/make_ocg_tcg_video` makes a video from a directory of OCG and TCG image pairs.
+Each pair blinks between the two arts, so the changed part flickers:
+
+- Pairs are sorted by card ID, newest first, and OCG is shown before TCG.
+- The time per pair, the number of blinks, the frame rate and the quality are configurable.
+- An image without its counterpart stops the program with an error.
+
+It needs [ffmpeg](https://ffmpeg.org/).
+Edit the input directory, the ffmpeg path and the settings above at the top of the code, then run:
+
+```bash
+go run ./cmd/make_ocg_tcg_video
+```
+
+The default output is next to the range directory, for example `r_21489_23170.mp4`.
+
 ## YouTube transcripts
 
 `youtube_analysis/` holds notes on Yu-Gi-Oh! YouTube videos,
