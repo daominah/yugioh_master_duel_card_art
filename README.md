@@ -236,16 +236,32 @@ Each pair blinks between the two arts, so the changed part flickers:
 
 - Pairs are sorted by card ID, newest first, and OCG is shown before TCG.
 - The time per pair, the number of blinks, the frame rate and the quality are configurable.
+- Background music is optional: several files are played one after another,
+  a bit faster or slower so they end together with the video.
+  The music files are in the same directory as the code.
 - An image without its counterpart stops the program with an error.
 
 It needs [ffmpeg](https://ffmpeg.org/).
-Edit the input directory, the ffmpeg path and the settings above at the top of the code, then run:
+Edit the input directory, the ffmpeg path, the music paths and the settings above
+at the top of the code, then run from the repo root:
 
 ```bash
 go run ./cmd/make_ocg_tcg_video
 ```
 
 The default output is next to the range directory, for example `r_21489_23170.mp4`.
+A text file with the same name is ready to paste on YouTube:
+the video title is on the first line (replace the "n" when posting),
+the description is below it.
+The description lists when each card appears, between a beginning and an ending text:
+
+```
+Yu-Gi-Oh! OCG and TCG card art differences (part n)
+OCG artwork differences vs censored TCG
+
+00:00 Unchained Oni of Shara (cardID 23170)
+00:05 Witchcrafter Distortion (cardID 23169)
+```
 
 ## YouTube transcripts
 
@@ -568,3 +584,12 @@ occasionally show errors and stuck, require human to click OK.
 
 The result card arts as PNG, named as Konami card ID,
 most are in dir `assets/resources/card/images/illust/common`.
+
+## Disclaimer
+
+This is an unofficial, non-commercial fan project,
+not affiliated with or endorsed by Konami.
+Yu-Gi-Oh! card names, artwork, music and other game assets
+belong to Konami and their respective owners.
+They are not used here to earn money.
+The [BSD 2-Clause License](LICENSE) covers only the source code of this repo.

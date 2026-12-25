@@ -10,7 +10,10 @@ import (
 	"regexp"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
+
+	md "github.com/daominah/yugioh_master_duel_card_art"
 )
 
 // this program makes a video that shows the difference between OCG and TCG arts:
@@ -21,14 +24,33 @@ import (
 const (
 	// inputDir directly contains the image pairs, named
 	// "{name}_{cardID}[_alt{altID}]_{ocg|tcg}.png" (by cmd/rename_from_extracted)
-	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_21489_23170\upscayl_png_remacri-4x_4x`
-	inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_19377_21464\upscayl_png_upscayl-standard-4x_4x`
-	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_17614_19210\upscayl_png_remacri-4x_4x`
-	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_16392_17474\upscayl_png_remacri-4x_4x`
-	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_15054_16280\upscayl_png_upscayl-standard-4x_4x`
-	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_14406_15053\upscayl_png_remacri-4x_4x`
-	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_13727_14360\upscayl_png_upscayl-standard-4x_4x`
-	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_12750_13643\upscayl_png_remacri-4x_4x`
+	inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_21489_23170\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_19848_21464\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_17748_19718\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_16647_17655\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_15311_16563\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_14644_15147\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_14165_14610\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_13376_14133\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_12750_13344\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_12033_12680\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_11687_12026\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_11195_11685\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_10632_11143\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_10236_10599\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_9791_10208\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_9266_9774\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_8579_9203\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_8163_8537\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_7583_8114\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_6779_7543\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_6409_6722\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_6034_6361\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_5482_6020\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_5224_5476\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_4884_5218\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_4588_4862\upscayl_png_remacri-4x_4x`
+	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_4023_4550\upscayl_png_remacri-4x_4x`
 
 	// ffmpegPath can be just "ffmpeg" if it is in PATH
 	ffmpegPath = `D:\opt\ffmpeg\bin\ffmpeg.exe`
@@ -58,11 +80,34 @@ const (
 	// A smaller number means a sharper picture and a larger file.
 	// At 18 the loss is already hard to see, 12 is extra safe.
 	videoQuality = 12
+
+	// videoTitle is the YouTube title, replace the "n" by hand when posting
+	videoTitle = `Yu-Gi-Oh! OCG and TCG card art differences (part n)`
+
+	// descriptionBegin and descriptionEnd are the text
+	// before and after the timestamps in the YouTube description
+	descriptionBegin = `OCG artwork differences vs censored TCG`
+	descriptionEnd   = `Unofficial, non-commercial fan video, not affiliated with or endorsed by Konami.
+Card art and music belong to Konami and their respective owners.`
 )
+
+// audioPaths is the background music, empty for a silent video.
+// The files are played once in this order (list a file twice to repeat it),
+// faster or slower (same pitch) so they end together with the video.
+// The paths are relative to the repo root, where "go run" is called.
+var audioPaths = []string{
+	`cmd/make_ocg_tcg_video/ishizu_theme.mp3`,
+	`cmd/make_ocg_tcg_video/ishizu_theme.mp3`,
+}
 
 // outputPath is overwritten if it exists.
 // The default is next to the range directory: "...\r_21489_23170.mp4"
 var outputPath = filepath.Dir(inputDir) + ".mp4"
+
+// descriptionPath has the YouTube title on the first line, then the description,
+// which lists when each card appears.
+// It is overwritten if it exists. The default is next to the video: "...\r_21489_23170.txt"
+var descriptionPath = strings.TrimSuffix(outputPath, filepath.Ext(outputPath)) + ".txt"
 
 func main() {
 	log.SetFlags(log.Lshortfile | log.Ltime)
@@ -84,7 +129,31 @@ func main() {
 		log.Fatalf("error an image is shorter than 1 frame, increase videoFrameRate or pairDuration")
 	}
 
-	if err := makeVideo(pairs, outputPath); err != nil {
+	description := videoTitle + "\n" +
+		descriptionBegin + "\n\n" +
+		formatTimestamps(pairs, md.ReadAllCardDataKonami()) + "\n" +
+		descriptionEnd + "\n"
+	if err := os.WriteFile(descriptionPath, []byte(description), 0o644); err != nil {
+		log.Fatalf("error os.WriteFile descriptionPath: %v", err)
+	}
+	log.Printf("created %v", descriptionPath)
+
+	audioSpeed := 1.0
+	if len(audioPaths) > 0 {
+		audioDuration, err := readAudioDuration(audioPaths)
+		if err != nil {
+			log.Fatalf("error readAudioDuration: %v", err)
+		}
+		videoDuration := time.Duration(len(pairs)) * pairDuration
+		audioSpeed = audioDuration.Seconds() / videoDuration.Seconds()
+		log.Printf("background music: %v files, total: %v, played at speed %.3f to fit the video",
+			len(audioPaths), audioDuration.Round(100*time.Millisecond), audioSpeed)
+		if audioSpeed < 0.5 {
+			log.Fatalf("error the music is too short, ffmpeg cannot play slower than 0.5")
+		}
+	}
+
+	if err := makeVideo(pairs, audioSpeed, outputPath); err != nil {
 		log.Fatalf("error makeVideo: %v", err)
 	}
 	outputInfo, err := os.Stat(outputPath)
@@ -156,17 +225,75 @@ func readPairs(dir string) ([]imagePair, error) {
 	return pairs, nil
 }
 
+// formatTimestamps returns one line per pair, example: "00:05 Black Chaos (cardID 22950)".
+// YouTube turns the times into links, it requires the first one to be 00:00.
+func formatTimestamps(pairs []imagePair, cards map[string]md.CardKonami) string {
+	var b strings.Builder
+	for i, pair := range pairs {
+		cardName := cards[strconv.Itoa(pair.cardID)].CardName
+		if cardName == "" {
+			log.Printf("no card name in konami_db.json for %v, used the file name", pair.name)
+			cardName = pair.name
+		}
+		idText := fmt.Sprintf("cardID %v", pair.cardID)
+		if pair.altID != 0 {
+			idText += fmt.Sprintf(", alternate art %v", pair.altID)
+		}
+		// rounds up, because rounding down would link to the end of the previous pair
+		begin := time.Duration(i) * pairDuration
+		seconds := int((begin + time.Second - 1) / time.Second)
+		if seconds >= 3600 {
+			fmt.Fprintf(&b, "%02d:", seconds/3600)
+		}
+		fmt.Fprintf(&b, "%02d:%02d %v (%v)\n", seconds/60%60, seconds%60, cardName, idText)
+	}
+	return b.String()
+}
+
+// readAudioDuration returns the total duration of the files. It decodes them,
+// because the duration written in an MP3 file can be only an estimate.
+func readAudioDuration(paths []string) (time.Duration, error) {
+	const sampleRate, bytesPerSample = 8000, 2
+	var total time.Duration
+	for _, path := range paths {
+		cmd := exec.Command(ffmpegPath, "-v", "error", "-i", path,
+			"-map", "0:a", "-ac", "1", "-ar", strconv.Itoa(sampleRate), "-f", "s16le", "-")
+		cmd.Stderr = os.Stderr
+		samples, err := cmd.Output()
+		if err != nil {
+			return 0, fmt.Errorf("error cmd.Output ffmpeg decode %v: %w", path, err)
+		}
+		total += time.Duration(len(samples)/bytesPerSample) * time.Second / sampleRate
+	}
+	return total, nil
+}
+
 // makeVideo pipes the images to ffmpeg as a low frame rate input, one image is one frame,
 // then ffmpeg repeats them to reach videoFrameRate.
-func makeVideo(pairs []imagePair, outputPath string) error {
+func makeVideo(pairs []imagePair, audioSpeed float64, outputPath string) error {
 	// a fraction instead of a decimal, so there is no rounding for a duration like 3 seconds
 	inputFrameRate := fmt.Sprintf("%d/%d", 2*blinksPerPair*int64(time.Second), int64(pairDuration))
 	filter := fmt.Sprintf("scale=%[1]d:%[1]d:force_original_aspect_ratio=decrease:flags=lanczos"+
 		":out_color_matrix=bt709:out_range=tv,"+
 		"pad=%[1]d:%[1]d:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p", videoSize)
-	cmd := exec.Command(ffmpegPath,
+	args := []string{
 		"-hide_banner", "-loglevel", "warning", "-y",
 		"-f", "image2pipe", "-framerate", inputFrameRate, "-c:v", "png", "-i", "-",
+	}
+	if len(audioPaths) > 0 {
+		var audioInputs string
+		for i, path := range audioPaths {
+			args = append(args, "-i", path)
+			audioInputs += fmt.Sprintf("[%d:a]", i+1) // input 0 is the images
+		}
+		videoDuration := time.Duration(len(pairs)) * pairDuration
+		args = append(args,
+			"-filter_complex", fmt.Sprintf("%vconcat=n=%d:v=0:a=1,atempo=%.6f[music]",
+				audioInputs, len(audioPaths), audioSpeed),
+			"-map", "0:v", "-map", "[music]", "-c:a", "aac", "-b:a", "192k",
+			"-t", fmt.Sprintf("%.3f", videoDuration.Seconds()))
+	}
+	args = append(args,
 		"-vf", filter,
 		// repeats frames here instead of by an "fps" filter: ffmpeg restarts the filters
 		// when the image size changes (square to tall art), which drops an image
@@ -175,6 +302,7 @@ func makeVideo(pairs []imagePair, outputPath string) error {
 		"-colorspace", "bt709", "-color_primaries", "bt709",
 		"-movflags", "+faststart", // allows playing on web before fully downloaded
 		outputPath)
+	cmd := exec.Command(ffmpegPath, args...)
 	cmd.Stdout, cmd.Stderr = os.Stderr, os.Stderr
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
