@@ -238,6 +238,8 @@ Each pair blinks between the two arts, so the changed part flickers:
 - The time per pair, the number of blinks, the frame rate and the quality are configurable.
 - Background music is optional: several files are played one after another,
   a bit faster or slower so they end together with the video.
+  A switch next to the music paths plays one other file instead:
+  repeated at normal speed, and cut when the video ends.
   The music files are in the same directory as the code.
 - An image without its counterpart stops the program with an error.
 

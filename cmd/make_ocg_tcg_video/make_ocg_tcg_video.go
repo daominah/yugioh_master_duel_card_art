@@ -4,10 +4,12 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -24,8 +26,8 @@ import (
 const (
 	// inputDir directly contains the image pairs, named
 	// "{name}_{cardID}[_alt{altID}]_{ocg|tcg}.png" (by cmd/rename_from_extracted)
-	inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_21489_23170\upscayl_png_remacri-4x_4x`
-	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_19848_21464\upscayl_png_remacri-4x_4x`
+	//inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_21489_23170\upscayl_png_remacri-4x_4x`
+	inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_19848_21464\upscayl_png_remacri-4x_4x`
 	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_17748_19718\upscayl_png_remacri-4x_4x`
 	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_16647_17655\upscayl_png_remacri-4x_4x`
 	// inputDir = `D:\tmp_process_MD_file\MD_different_censored_up2048\r_15311_16563\upscayl_png_remacri-4x_4x`
@@ -89,9 +91,15 @@ const (
 	descriptionBegin = `OCG artwork differences vs censored TCG`
 	descriptionEnd   = `Unofficial, non-commercial fan video, not affiliated with or endorsed by Konami.
 Card art and music belong to Konami and their respective owners.`
+
+	// isAudioLooped chooses the background music:
+	//   - false: audioPaths, sped up or slowed down to end together with the video
+	//   - true: loopedAudioPath, repeated at normal speed, cut when the video ends
+	isAudioLooped   = true
+	loopedAudioPath = `cmd/make_ocg_tcg_video/aoe_music2.mp3`
 )
 
-// audioPaths is the background music, empty for a silent video.
+// audioPaths is the background music when isAudioLooped is false, empty for a silent video.
 // The files are played once in this order (list a file twice to repeat it),
 // faster or slower (same pitch) so they end together with the video.
 // The paths are relative to the repo root, where "go run" is called.
@@ -138,13 +146,25 @@ func main() {
 	}
 	log.Printf("created %v", descriptionPath)
 
-	audioSpeed := 1.0
-	if len(audioPaths) > 0 {
+	musicPaths, audioSpeed := audioPaths, 1.0
+	videoDuration := time.Duration(len(pairs)) * pairDuration
+	if isAudioLooped {
+		audioDuration, err := readAudioDuration([]string{loopedAudioPath})
+		if err != nil {
+			log.Fatalf("error readAudioDuration: %v", err)
+		}
+		if audioDuration <= 0 {
+			log.Fatalf("error loopedAudioPath has no sound: %v", loopedAudioPath)
+		}
+		playCount := int(math.Ceil(videoDuration.Seconds() / audioDuration.Seconds()))
+		musicPaths = slices.Repeat([]string{loopedAudioPath}, playCount)
+		log.Printf("background music: %v, duration: %v, started %v times, cut when the video ends",
+			loopedAudioPath, audioDuration.Round(100*time.Millisecond), playCount)
+	} else if len(audioPaths) > 0 {
 		audioDuration, err := readAudioDuration(audioPaths)
 		if err != nil {
 			log.Fatalf("error readAudioDuration: %v", err)
 		}
-		videoDuration := time.Duration(len(pairs)) * pairDuration
 		audioSpeed = audioDuration.Seconds() / videoDuration.Seconds()
 		log.Printf("background music: %v files, total: %v, played at speed %.3f to fit the video",
 			len(audioPaths), audioDuration.Round(100*time.Millisecond), audioSpeed)
@@ -153,7 +173,7 @@ func main() {
 		}
 	}
 
-	if err := makeVideo(pairs, audioSpeed, outputPath); err != nil {
+	if err := makeVideo(pairs, musicPaths, audioSpeed, outputPath); err != nil {
 		log.Fatalf("error makeVideo: %v", err)
 	}
 	outputInfo, err := os.Stat(outputPath)
@@ -270,7 +290,7 @@ func readAudioDuration(paths []string) (time.Duration, error) {
 
 // makeVideo pipes the images to ffmpeg as a low frame rate input, one image is one frame,
 // then ffmpeg repeats them to reach videoFrameRate.
-func makeVideo(pairs []imagePair, audioSpeed float64, outputPath string) error {
+func makeVideo(pairs []imagePair, musicPaths []string, audioSpeed float64, outputPath string) error {
 	// a fraction instead of a decimal, so there is no rounding for a duration like 3 seconds
 	inputFrameRate := fmt.Sprintf("%d/%d", 2*blinksPerPair*int64(time.Second), int64(pairDuration))
 	filter := fmt.Sprintf("scale=%[1]d:%[1]d:force_original_aspect_ratio=decrease:flags=lanczos"+
@@ -280,16 +300,16 @@ func makeVideo(pairs []imagePair, audioSpeed float64, outputPath string) error {
 		"-hide_banner", "-loglevel", "warning", "-y",
 		"-f", "image2pipe", "-framerate", inputFrameRate, "-c:v", "png", "-i", "-",
 	}
-	if len(audioPaths) > 0 {
+	if len(musicPaths) > 0 {
 		var audioInputs string
-		for i, path := range audioPaths {
+		for i, path := range musicPaths {
 			args = append(args, "-i", path)
 			audioInputs += fmt.Sprintf("[%d:a]", i+1) // input 0 is the images
 		}
 		videoDuration := time.Duration(len(pairs)) * pairDuration
 		args = append(args,
 			"-filter_complex", fmt.Sprintf("%vconcat=n=%d:v=0:a=1,atempo=%.6f[music]",
-				audioInputs, len(audioPaths), audioSpeed),
+				audioInputs, len(musicPaths), audioSpeed),
 			"-map", "0:v", "-map", "[music]", "-c:a", "aac", "-b:a", "192k",
 			"-t", fmt.Sprintf("%.3f", videoDuration.Seconds()))
 	}
