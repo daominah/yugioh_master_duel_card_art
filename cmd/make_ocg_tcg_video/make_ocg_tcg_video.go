@@ -129,7 +129,7 @@ func main() {
 		log.Fatalf("error an image is shorter than 1 frame, increase videoFrameRate or pairDuration")
 	}
 
-	description := videoTitle + "\n" +
+	description := videoTitle + "\n\n" +
 		descriptionBegin + "\n\n" +
 		formatTimestamps(pairs, md.ReadAllCardDataKonami()) + "\n" +
 		descriptionEnd + "\n"

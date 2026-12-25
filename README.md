@@ -257,6 +257,7 @@ The description lists when each card appears, between a beginning and an ending 
 
 ```
 Yu-Gi-Oh! OCG and TCG card art differences (part n)
+
 OCG artwork differences vs censored TCG
 
 00:00 Unchained Oni of Shara (cardID 23170)
