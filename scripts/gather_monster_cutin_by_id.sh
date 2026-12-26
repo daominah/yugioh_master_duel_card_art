@@ -28,9 +28,18 @@
 #     sd/
 #       ... same layout ...
 #
+# Cards added since the second half of 2026 may use a flatter layout:
+#   p<id>/
+#     highend_hd/
+#       P<id>JS.prefab                         # skeleton, still raw Spine JSON
+#       P<id>.atlas, P<id>.png, ...            # no scale subfolder
+#     sd/
+#       ... same layout ...
+#
 # What it gathers, for each picked region and tier (highend_hd, sd) that exist:
-#   - the skeleton (P<id>JS.json or P<id>JS.asset, both are raw Spine JSON; the
-#     JS casing varies, e.g. P<id>Js.json, so the match is case-insensitive),
+#   - the skeleton (P<id>JS.json, .asset or .prefab, all are raw Spine JSON; the
+#     JS casing varies, e.g. P<id>Js.json, so the match is case-insensitive;
+#     an alt art can carry another id, e.g. P3893JS.json for card 3898),
 #     copied as <out_base>.json, where out_base is the per-card output folder's
 #     name (name_prefix + p<id>, e.g. centur_ion_legatia_p19375), so its base
 #     name matches both the atlas, for auto-pairing, and the folder.
@@ -42,8 +51,12 @@
 #     generic ForUnity/Forunity, and a few use a transposed id (P9696 for card
 #     6969). The script matches the atlas by extension, copies everything renamed
 #     to <out_base>, and rewrites the atlas's page references to match, so the
-#     output is uniform regardless of the source name. A stray source atlas at the
-#     tier root (not in the scale subfolder) is ignored.
+#     output is uniform regardless of the source name. An atlas at the tier root is
+#     used only when no scale subfolder holds one (the flatter layout);
+#     otherwise it is a stray source atlas and is ignored.
+# Some texture pages ship at another size than their atlas declares, which would
+# render as scrambled fragments. After gathering, fix_cutin_texture_size.py resizes
+# them across the whole output dir (needs Python with Pillow).
 # The static bind-pose mesh (.obj) is not gathered: the Spine editor does not use it.
 #
 # Output layout depends on how many region/tier combinations are gathered:
@@ -53,7 +66,9 @@
 #
 # Flags:
 #   --card <card_id>    card id to gather (required unless --all).
-#   --all               gather every card listed in monster_cutin.md.
+#   --all               gather every card folder found under the cut-in root.
+#                       monster_cutin.md only supplies the names: a card missing
+#                       from it is gathered into a bare p<id> folder, with a warning.
 #   --input <path>      cut-in root to read from (default: the extracted monstercutin dir).
 #   --output <path>     where to write the gathered folder (default: a tmp view dir).
 #   --tier <tier>       highend_hd, sd, or both. Default auto-picks highend_hd, else sd.
@@ -81,7 +96,7 @@ tier=''
 # if the card has no ocg cut-in. Pass tcg to force tcg, or both for the two.
 region=''
 card_id=''
-# Gather every card in monster_cutin.md instead of a single --card.
+# Gather every card found under input_root instead of a single --card.
 gather_all=false
 # Re-gather even when the card's output folder already exists.
 # Default (false) skips such cards, so an interrupted --all run resumes cheaply.
@@ -132,7 +147,7 @@ fi
 
 # Card name lookup: monster_cutin.md (repo root, sibling of scripts/) maps each
 # card id to its name. The name becomes a slug prefix on the output folder
-# (e.g. centur_ion_legatia_p19375), and the table also drives --all.
+# (e.g. centur_ion_legatia_p19375).
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 monster_cutin_md="$script_dir/../monster_cutin.md"
 
@@ -155,9 +170,35 @@ lookup_card_name() {
     fi
 }
 
-# Every numeric card id listed in monster_cutin.md, one per line (drives --all).
+# Every card id with a folder under the cut-in root in either region,
+# one per line, ascending (drives --all).
 all_card_ids() {
-    awk -F'|' '{ cid = $2; gsub(/^[ \t]+|[ \t]+$/, "", cid); if (cid ~ /^[0-9]+$/) print cid }' "$monster_cutin_md"
+    find "$input_root" -mindepth 2 -maxdepth 2 -type d -name 'p[0-9]*' |
+        sed -nE 's#.*/(ocg|tcg)/p([0-9]+)$#\2#p' | sort -nu
+}
+
+# Print the atlas path of one tier folder, or nothing if it has none.
+# The base name varies (P<id>, ForUnity, a transposed id), so match by extension.
+# Prefer the scale-named subfolder: an atlas at the tier root next to one
+# is a stray source file. Without a subfolder, the root atlas is the real one.
+find_atlas() {
+    local tier_dir="$1" atlas
+    atlas=$(find "$tier_dir" -mindepth 2 -type f -name "*.atlas" -print -quit)
+    if [[ -z "$atlas" ]]; then
+        atlas=$(find "$tier_dir" -maxdepth 1 -type f -name "*.atlas" -print -quit)
+    fi
+    printf '%s' "$atlas"
+}
+
+# Print the skeleton path of one tier folder, or nothing if it has none.
+# Prefer the card's own id, then any id: some alt arts carry another card's id.
+find_skeleton() {
+    local tier_dir="$1" skeleton
+    skeleton=$(find "$tier_dir" -maxdepth 1 -type f -iname "P${card_id}JS.*" -print -quit)
+    if [[ -z "$skeleton" ]]; then
+        skeleton=$(find "$tier_dir" -maxdepth 1 -type f -iname "P[0-9]*JS.*" -print -quit)
+    fi
+    printf '%s' "$skeleton"
 }
 
 # Output folder for one region+tier combination.
@@ -180,11 +221,8 @@ tier_available() {
     local r="$1" t="$2" tier_dir="$input_root/$r/p${card_id}/$t"
     [[ -d "$tier_dir" ]] || return 1
     local atlas skeleton
-    # The atlas + pages sit in a scale-named subfolder (depth >= 2). Its base name
-    # varies (P<id>, ForUnity, a transposed id), so match by extension. Ignore any
-    # stray source atlas at the tier root (depth 1).
-    atlas=$(find "$tier_dir" -mindepth 2 -type f -name "*.atlas" -print -quit)
-    skeleton=$(find "$tier_dir" -maxdepth 1 -type f -iname "P${card_id}JS.*" -print -quit)
+    atlas=$(find_atlas "$tier_dir")
+    skeleton=$(find_skeleton "$tier_dir")
     [[ -n "$atlas" && -n "$skeleton" ]]
 }
 
@@ -195,11 +233,9 @@ copy_tier() {
     local tier_dir="$input_root/$r/p${card_id}/$tier_name"
     [[ -d "$tier_dir" ]] || return 1
 
-    # Atlas + pages sit in a scale-named subfolder; the atlas base name varies, so
-    # match by extension (see tier_available). Skeleton sits at the tier root.
     local atlas skeleton
-    atlas=$(find "$tier_dir" -mindepth 2 -type f -name "*.atlas" -print -quit)
-    skeleton=$(find "$tier_dir" -maxdepth 1 -type f -iname "P${card_id}JS.*" -print -quit)
+    atlas=$(find_atlas "$tier_dir")
+    skeleton=$(find_skeleton "$tier_dir")
     if [[ -z "$atlas" || -z "$skeleton" ]]; then
         echo "  warning: ${r}/${tier_name}: missing atlas or skeleton, skipping." >&2
         return 1
@@ -307,6 +343,9 @@ gather_card() {
     # Combination count decides the output layout (see header note).
     combo_count=$((${#regions[@]} * ${#tiers[@]}))
 
+    if [[ -z "$card_name" ]]; then
+        echo "warning: card $card_id has no name in monster_cutin.md, using a bare p$card_id folder" >&2
+    fi
     echo "Gathering cut-in for card $card_id${card_name:+ ($card_name)} (region: ${regions[*]}, tier: ${tiers[*]})"
     local gathered=false out_dir
     for r in "${regions[@]}"; do
@@ -324,13 +363,16 @@ gather_card() {
     return 0
 }
 
-# Dispatch: every card in the table (--all), or a single --card.
-if [[ "$gather_all" == true ]]; then
-    if [[ ! -f "$monster_cutin_md" ]]; then
-        echo "table not found: $monster_cutin_md  (needed for --all)" >&2
-        exit 1
-    fi
+# Resize the pages whose size differs from their atlas (see header note).
+# Covers the whole output dir, so folders from an interrupted run are fixed too.
+fix_texture_sizes() {
+    local dir="$output_dir"
+    if command -v cygpath >/dev/null; then dir="$(cygpath -m "$dir")"; fi
+    python "$script_dir/fix_cutin_texture_size.py" "$dir"
+}
 
+# Dispatch: every card under the cut-in root (--all), or a single --card.
+if [[ "$gather_all" == true ]]; then
     # Card ids already gathered, read once via a single `find` pass over
     # $output_dir before the loop. Without this, skipping an already-gathered
     # card would still cost a lookup_card_name awk fork plus a directory stat
@@ -364,6 +406,7 @@ if [[ "$gather_all" == true ]]; then
         esac
         echo
     done < <(all_card_ids)
+    fix_texture_sizes
     echo "Done. Gathered $ok card(s) into $output_dir" \
          "($existing already present, $missing with no ${tier_desc} cut-in skipped)."
 else
@@ -371,6 +414,7 @@ else
     gather_card "$card_id" || rc=$?
     case $rc in
         0)
+            fix_texture_sizes
             echo
             echo "Done. Open the ${name_prefix}p${card_id}.json in the Official Spine editor (File -> Import Data)."
             ;;

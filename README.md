@@ -362,12 +362,16 @@ the trial always installs the latest Spine version, incompatible with this data'
 
 1. Gather one card's assets into one editor-ready folder:
    `scripts/gather_monster_cutin_by_id.sh --card <card_id>`
-   (or `--all` for every card in `monster_cutin.md`;
+   (or `--all` for every extracted card,
+   named from `monster_cutin.md`, so add new cards to that table first;
    see the script header for the `--region`, `--tier`, and `--force` options).
    By default it gathers `highend_hd`,
    falling back to `sd` when a card has no `highend_hd` cut-in,
    and skips a card whose output folder already exists
    (so an interrupted `--all` run resumes cheaply; pass `--force` to re-gather).
+   It also resizes textures that ship at another size than their atlas declares,
+   which would otherwise render as scrambled fragments.
+   This needs Python with Pillow (`pip install pillow`).
 2. Open the result in Skeleton Viewer (free, playback only, no Spine license needed).
   - It needs Java 9 or newer; if missing, install a runtime first,
     for example Eclipse Temurin: click the Download button at `https://adoptium.net/`
@@ -393,6 +397,18 @@ the trial always installs the latest Spine version, incompatible with this data'
    To pause on a frame, set the speed control to `0.0x`
    (or, in the fork's jar, click a keyframe button).
 4. Capture a frame with PrintScreen (or, in the fork's jar, click Export PNG).
+
+To make a 2048 by 2048 transparent shot of every gathered card at once,
+run the batch exporter of the same fork (build it with its `build_batch_exporter.sh`).
+It reads `D:\tmp_process_MD_view_monster_cutin`, writes to `D:\tmp_process_MD_file\monster_cutin`,
+and overwrites existing shots:
+
+```bash
+java -jar ../yugioh_spine_skeleton_viewer/spine-libgdx/spine-skeletonviewer/build/libs/spine-skeletonviewer-batch-exporter.jar
+```
+
+A few cut-ins are layered images without a Spine skeleton, so they get no shot:
+Nibiru (14741), and the alt arts of Dark Magician (23487) and Dark Magician Girl (23488).
 
 Example, a captured frame for Centur-Ion Legatia (19375):
 
