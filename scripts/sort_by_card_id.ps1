@@ -13,9 +13,9 @@
 #
 # Replaces the old sort_censored.ps1, which handled exactly one tcg plus one ocg
 # pair per card; here a card id can have any number of images:
-#   card index N, image index M within the card -> base + N minutes + 2M seconds
-# One whole minute per card id, so even tools that resolve dates only to minutes
-# never interleave neighbouring cards.
+#   card index N, image index M within the card -> base + 30N minutes + 10M seconds
+# 30 minutes per card id fit 180 images, and even tools that resolve dates only
+# to minutes never interleave neighbouring cards.
 
 [CmdletBinding()]
 param(
@@ -37,23 +37,37 @@ if (-not (Test-Path -LiteralPath $Dir))
 $files = Get-ChildItem -LiteralPath $Dir -File |
         Where-Object { $Extensions -contains $_.Extension.ToLower() }
 
-# File names end with the ids, in one of these shapes (suffix words are skipped):
-#   {name}_{originalCardID}_alt{n}_{suffix}     alt art of a card
+# File names end with the ids, in one of these shapes (suffix words are skipped),
+# where {n} is a number of any length:
+#   {name}_{originalCardID}_alt{n}_{suffix}     alt art, {n} is its Master Duel altArtID
+#   {name}_{originalCardID}_art{n}_{cardNumber}_{suffix}
+#                                               alt art without a Master Duel altArtID,
+#                                               {n} is Konami's art number zero padded (01, 02, ... 15),
+#                                               {cardNumber} is its first Japanese print
 #   {name}_{originalCardID}_token{n}_{suffix}   token of a card
 #   {name}_{originalCardID}_p{n}_cutin2048      alt art cut-in
 #   {name}_p{n}_cutin2048                       cut-in, p{n} is the card id itself
 #   {name}_{originalCardID}_{suffix}            plain card
 # Scan the tokens from the end and look at up to 2 id patterns:
-# alt{n}, token{n}, p{n}, {n}.
+# alt{n}, art{n}, token{n}, p{n}, {n}.
 # The primary id is the originalCardID, the bare {n}, so an alt art or token
 # stays next to its original card; without a bare {n} the p{n} is the primary id.
-# When the name has both, the number of the alt{n}, token{n} or p{n} is the
+# When the name has both, the number of the alt{n}, art{n}, token{n} or p{n} is the
 # secondary id: the sort key inside the card, after the images without one.
-# Digits glued to a word (up2048, cutin2048, art2) are not id patterns,
+# Examples:
+#   - blue_eyes_white_dragon_4007_alt3801_transparent.png: primary 4007, secondary 3801
+#   - blue_eyes_white_dragon_4007_art15_SSC1-JP001_up2048.png: primary 4007, secondary 15
+#   - gorz_emissary_of_darkness_6558_token3922_up2048.png: primary 6558, secondary 3922
+#   - accesscode_talker_15032_p21226_cutin2048.png: primary 15032, secondary 21226
+#   - accesscode_talker_p15032_cutin2048.png: primary 15032, no secondary
+#   - number_99__utopia_dragonar_16471_up2048.png: primary 16471, no secondary
+# altArtIDs are in the thousands, so they come after the art{n} images.
+# Digits glued to any other word (up2048, cutin2048) are not id patterns,
 # and scanning stops at the bare {n}, so digits inside the card name
-# (number_99__utopia_dragonar_16471) are never reached.
+# (number_99__utopia_dragonar) are never reached.
 # Bare {n} and p{n} below $MinCardId are rejected as too small to be a real
-# card id (coin_01, number_39__utopia); alt{n} and token{n} have no such limit (alt3, alt4).
+# card id (coin_01, number_39__utopia); alt{n}, art{n} and token{n}
+# have no such limit (art02).
 function Get-CardId([string]$fileName)
 {
     $stem = [System.IO.Path]::GetFileNameWithoutExtension($fileName)
@@ -64,7 +78,7 @@ function Get-CardId([string]$fileName)
     for ($i = $tokens.Count - 1; $i -ge 0 -and $patternCount -lt 2; $i--)
     {
         $t = $tokens[$i]
-        if ($t -match '^(alt|token)(?<num>\d+)$')
+        if ($t -match '^(alt|art|token)(?<num>\d+)$')
         {
             $patternCount++
             if ($null -eq $secondary)
@@ -96,7 +110,7 @@ function Get-CardId([string]$fileName)
     return [pscustomobject]@{ Id = $printedId; Secondary = $null }
 }
 
-# Group by card id so that every image of one card shares a minute. Files with
+# Group by card id so that every image of one card shares a 30 minute slot. Files with
 # no card id are skipped, so their timestamps stay untouched.
 $groups = @{ }   # sort key -> list of @{ File; Secondary }
 $noIdCount = 0
@@ -132,15 +146,15 @@ foreach ($key in ($groups.Keys | Sort-Object))
             } } },
             @{ Expression = { $_.File.Name } } |
             ForEach-Object { $_.File }
-    if ($group.Count -gt 29)
+    if ($group.Count -gt 180)
     {
-        Write-Warning "Card group $key has $( $group.Count ) images, more than the 29 that fit in one minute"
+        Write-Warning "Card group $key has $( $group.Count ) images, more than the 180 that fit in 30 minutes"
     }
 
     $m = 0
     foreach ($file in $group)
     {
-        $time = $BaseTime.AddMinutes($n).AddSeconds(2 * $m)
+        $time = $BaseTime.AddMinutes(30 * $n).AddSeconds(10 * $m)
         if ($DryRun)
         {
             Write-Host ("{0:yyyy-MM-dd HH:mm:ss}  {1}" -f $time, $file.Name)
