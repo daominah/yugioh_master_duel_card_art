@@ -100,7 +100,8 @@ Key points, all set as defaults at the top of the script:
   except MonoBehaviour and Animator.
 - `-g container`: keeps the output tree organized by container path
   (the path comes from each bundle's container metadata, not the bucket).
-- `--max-export-tasks 16`: concurrent texture decodes.
+- `--max-export-tasks`: concurrent texture decodes,
+  defaults to the number of logical processors.
   We skip `--decompress-to-disk`: per-bucket loading already bounds memory,
   so keeping decompression in RAM is faster.
 - No `-r` flag, so files that already exist are skipped.
@@ -327,9 +328,12 @@ so they are not part of the art set.
 
 ## Animations
 
-There are two unrelated kinds of animation, stored and exported differently.
-The one you usually want is the per-card summon cut-in (Spine 2D).
-Generic 3D scene effects are a separate Unity system (FBX), covered briefly after.
+There are several unrelated kinds of animation, stored and exported differently:
+
+- **Monster cut-in:** played when a monster is summoned, the one you usually want (Spine 2D).
+- **Card effect animation:** played when certain cards activate, not collected.
+- **Generic 3D effects:** a separate Unity system,
+  exported as FBX by `scripts/extract_md_animator.ps1`, not used here.
 
 ### Monster cut-in (Spine 2D)
 
@@ -373,25 +377,27 @@ the trial always installs the latest Spine version, incompatible with this data'
    which would otherwise render as scrambled fragments.
    This needs Python with Pillow (`pip install pillow`).
 2. Open the result in Skeleton Viewer (free, playback only, no Spine license needed).
-  - It needs Java 9 or newer; if missing, install a runtime first,
-    for example Eclipse Temurin: click the Download button at `https://adoptium.net/`
-    (it serves the matching installer for your operating system and architecture,
-    a new install today is likely version 2x, which works fine).
-  - **Download a version matching the data's Spine version** (4.2.20), for example
-    `https://esotericsoftware.com/files/sv/skeletonViewer-4.2.40.jar`.
-    If that version is gone, pick another from the list at
-    `https://esotericsoftware.com/spine-skeleton-viewer#Download`.
-  - **Run it** with `java -jar scripts/skeletonViewer-4.2.40.jar`,
-    then Open the `.json` file from the gathered folder
-    (named after the folder itself, for example `centur_ion_legatia_p19375.json`).
-  - Alternatively, this repo bundles a custom-built jar at `scripts/spine-skeletonviewer.jar`,
-    source and releases at
-    [yugioh_spine_skeleton_viewer](https://github.com/daominah/yugioh_spine_skeleton_viewer).
-    It adds cut-in-specific features:
-    a Pause button and frame counter, keyframe-jump buttons,
-    and an Export PNG button that writes the current frame
-    as an auto-framed, transparent-background square PNG.
-    Run it with `java -jar scripts/spine-skeletonviewer.jar` instead.
+
+- It needs Java 9 or newer; if missing, install a runtime first,
+  for example Eclipse Temurin: click the Download button at `https://adoptium.net/`
+  (it serves the matching installer for your operating system and architecture,
+  a new install today is likely version 2x, which works fine).
+- **Download a version matching the data's Spine version** (4.2.20), for example
+  `https://esotericsoftware.com/files/sv/skeletonViewer-4.2.40.jar`.
+  If that version is gone, pick another from the list at
+  `https://esotericsoftware.com/spine-skeleton-viewer#Download`.
+- **Run it** with `java -jar scripts/skeletonViewer-4.2.40.jar`,
+  then Open the `.json` file from the gathered folder
+  (named after the folder itself, for example `centur_ion_legatia_p19375.json`).
+- Alternatively, this repo bundles a custom-built jar at `scripts/spine-skeletonviewer.jar`,
+  source and releases at
+  [yugioh_spine_skeleton_viewer](https://github.com/daominah/yugioh_spine_skeleton_viewer).
+  It adds cut-in-specific features:
+  a Pause button and frame counter, keyframe-jump buttons,
+  and an Export PNG button that writes the current frame
+  as an auto-framed, transparent-background square PNG.
+  Run it with `java -jar scripts/spine-skeletonviewer.jar` instead.
+
 3. Click the animation's name in the left Animation panel to play it,
    it loops automatically.
    To pause on a frame, set the speed control to `0.0x`
@@ -413,6 +419,22 @@ Nibiru (14741), and the alt arts of Dark Magician (23487) and Dark Magician Girl
 Example, a captured frame for Centur-Ion Legatia (19375):
 
 ![Centur-Ion Legatia monster cut-in](monster_cutin_p19375_centur_ion_legatia.png)
+
+### Card effect animation (not collected)
+
+Some cards, mostly spells, traps and hand traps, play their own animation when activated,
+for example Dark Magical Curtain (22692), Raigeki (4343) and Monster Reborn (4842).
+These are not monster cut-ins.
+
+Location: `resourcesassetbundle/duel/timeline/card/{region}/ef{id}/`,
+where `{id}` is the Konami card ID padded to 5 digits, for example `ef04343`.
+
+The image extraction only gets loose parts (body parts, cloth, sparkles) and some meshes.
+There is no Spine skeleton to put them together,
+so Skeleton Viewer and the cut-in scripts cannot handle them.
+The only exception is Ultimate Slayer (17469), which is in Spine format.
+
+We accept not collecting these animations.
 
 ### Mates
 
@@ -461,7 +483,8 @@ or hiding `face.001` and above in the Outliner before rendering.
 
 Master Duel wallpapers are stored under
 `assets/resourcesassetbundle/wallpaper/wallpaper{number}/{region}/`.
-The number is a sequential index (0001 to 0136, plus 1001 and the 2001 collaboration block),
+The number is a sequential index
+(0001 to 0176 with gaps, plus 1001 and the 2001 collaboration block),
 not a Konami card ID: it is the tail of the item ID, so `wallpaper0076` is item `1130076`.
 
 The game does not ship a finished wallpaper image.
@@ -494,23 +517,6 @@ The matched ID then gives the name from `konami_db.json` and `alt_arts.json`,
 and the nine wallpapers matching could not reach were named by hand.
 The result is the `wallpaperCards` map in the script,
 so a new pack is named by re-running the matcher.
-
-## Remaining work
-
-- Verify OCG coverage and collect the missing OCG art.
-  OCG counts taken from the merged `D:\tmp_process_MD_file_by_path\assets`
-  working tree are unreliable for this:
-  much of that OCG art originated from the Japanese account on another machine,
-  not from a clean `70102374` extraction.
-  To measure real coverage, extract each account in isolation to a fresh folder,
-  `LocalData\70102374` (English) and `LocalData\2509bcbc`
-  (Japanese, present but not yet parsed on this machine),
-  then compare their OCG id sets.
-
-  Alternatively, run the Japanese account with `-KeepDifferentVariants`
-  (see the Deprecated section) against the existing tree:
-  any card whose Japanese art differs lands as a `_dYYYYMMDD` sibling,
-  which directly surfaces the cross-account differences.
 
 ## Result
 
