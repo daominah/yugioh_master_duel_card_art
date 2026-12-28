@@ -23,11 +23,13 @@ param(
     [string]$Dir = 'D:\syncthing\Master_Duel_art_full\upscayled_2048',
 #    [string]$Dir = 'D:\syncthing\Master_Duel_art_full\yugioh_card_editor\card_result',
 #    [string]$Dir = 'D:\syncthing\Master_Duel_art_full\MD_art_renamed',
-    [datetime]$BaseTime = ([datetime]'2001-01-01T00:00:00'),
+    [datetime]$BaseTime = ([datetime]'2027-01-01T00:00:00'),
     [string[]]$Extensions = @('.png', '.jpg', '.jpeg', '.webp'),
-    [int64]$MinCardId = 1000,
+    [int64]$MinCardId = 3000,
     [switch]$DryRun
 )
+
+Write-Host "Beginning sort_by_card_id on $Dir, base time $($BaseTime.ToString('yyyy-MM-dd HH:mm:ss') ) ..."
 
 if (-not (Test-Path -LiteralPath $Dir))
 {
@@ -136,14 +138,18 @@ foreach ($key in ($groups.Keys | Sort-Object))
 {
     # Images without a secondary id first, then by secondary id, then by name.
     $group = $groups[$key] |
-            Sort-Object @{ Expression = { if ($null -eq $_.Secondary)
-            {
-                -1
-            }
-            else
-            {
-                $_.Secondary
-            } } },
+            Sort-Object @{
+                Expression = {
+                    if ($null -eq $_.Secondary)
+                    {
+                        -1
+                    }
+                    else
+                    {
+                        $_.Secondary
+                    }
+                }
+            },
             @{ Expression = { $_.File.Name } } |
             ForEach-Object { $_.File }
     if ($group.Count -gt 180)
@@ -181,3 +187,4 @@ else
 }
 Write-Host "$mode on $Dir"
 Write-Host "Processed $n card group(s) across $( $files.Count - $noIdCount ) file(s), skipped $noIdCount without a card id."
+Write-Host ('=' * 40)
