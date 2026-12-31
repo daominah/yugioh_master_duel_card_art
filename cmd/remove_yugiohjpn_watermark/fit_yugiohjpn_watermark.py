@@ -23,7 +23,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-ART_DIR = r"D:\tmp_process_MD_file\yugiohjpn_arts_renamed"
+ART_DIR = r"D:\tmp_process_MD_view_monster_cutin\zzzz_yugiohjpn_arts_renamed"
 CARD_DIR = r"D:\tmp_process_MD_file\card_id_up2048\upscayl_png_remacri-4x_4x"
 OUT_MODEL = os.path.join(HERE, "watermark_model.npz")
 IMAGE_WIDTH = 1080

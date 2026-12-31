@@ -30,7 +30,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 # Both are image files, or both are directories (OUTPUT is created if missing).
-INPUT = r"D:\tmp_process_MD_file\yugiohjpn_arts_renamed"
+INPUT = r"D:\tmp_process_MD_view_monster_cutin\zzzz_yugiohjpn_arts_renamed"
 OUTPUT = r"D:\tmp_process_MD_file\yugiohjpn_arts_clean"
 
 MODEL_PATH = os.path.join(HERE, "watermark_model.npz")
