@@ -101,11 +101,11 @@ Results on the 308 images saved from the page:
 Accuracy on the 116 restored images that have clean card art,
 measured over the letters (scale 0 to 255):
 
-| Version | Average error |
-|---|---|
-| No restore | 21.05 |
-| Fixed bottom spot, no search | 2.83 |
-| With search | 2.47 |
+| Version                      | Average error |
+|------------------------------|---------------|
+| No restore                   | 21.05         |
+| Fixed bottom spot, no search | 2.83          |
+| With search                  | 2.47          |
 
 No image got worse with the search; 10 improved by more than 0.5.
 
@@ -130,9 +130,37 @@ The clean card art is a separate upscaled render,
 so it cannot tell a removed outline from softened art detail;
 judge this step by eye.
 
+## Fine-tuning one image by hand
+
+If the script output still shows a faint "SAMPLE" outline, it can be repaired
+when a clean copy of the same art exists, even a small one
+(for example the 512x512 art extracted from Master Duel).
+There is no script for this: it was done once, in a throwaway script,
+for the alternate art of Ghost Belle & Haunted Mansion.
+
+- **Check that it is the same art**: alternate arts have their own file (`_alt{number}`),
+  and a copy with text or a logo over the letters does not work.
+- **Align the clean art to the image**: feature matching, then an affine transform.
+  The median error should be well under 1 pixel (it was about 0.2).
+- **Denoise the model before restoring**: blur `a` and `b` lightly,
+  but separately on each side of the letter edges, so the edges stay sharp.
+  This removes the faint grid texture.
+- **Even out the leftover tint**: around the letters,
+  shift the restored image towards the blurred colors of the clean art.
+- **Replace only the letter edges**: take a band a few pixels wide from the clean art,
+  shifted to the local color of the restored image, with a soft border.
+  Everything else stays from the restored image, which is sharper.
+- **Compare by eye at 2x zoom**: the outline should be gone,
+  and art lines crossing the letters should be intact.
+
+If the overlay is smaller than the image, a thin vertical line can also appear
+where the model's left or right border falls inside the picture.
+Fade the model's outer 20 or so columns to "no change" (`a = 1`, `b = 0`) to remove it.
+
 ## Known limits
 
 - A faint outline of the letter edges can remain over moderately detailed art,
   where the smoothing backs off to protect the art.
+  See [Fine-tuning one image by hand](#fine-tuning-one-image-by-hand).
 - Only 1080 pixel wide posts have enough pairs to fit a model (about 20 or more needed).
   Other sizes reuse the 1080 model resized, which is slightly less precise on letter edges.
